@@ -64,7 +64,7 @@ def att_mse_loss(attention_S, attention_T, mask=None):
 def att_mse_sum_loss(attention_S, attention_T, mask=None):
     '''
     * Calculates the mse loss between `attention_S` and `attention_T`. 
-    * If the the shape is (*batch_size*, *num_heads*, *length*, *length*), sums along the `num_heads` dimension and then calcuates the mse loss between the two matrices.
+    * If the the shape is (*batch_size*, *num_heads*, *length*, *length*), sums along the `num_heads` dimension and then calculates the mse loss between the two matrices.
     * If the `inputs_mask` is given, masks the positions where ``input_mask==0``.
 
     :param torch.Tensor logits_S: tensor of shape  (*batch_size*, *num_heads*, *length*, *length*) or (*batch_size*, *length*, *length*)

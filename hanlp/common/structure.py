@@ -37,7 +37,7 @@ class ConfigTracker(Configurable):
 class History(object):
     def __init__(self):
         """ A history of training context. It records how many steps have passed and provides methods to decide whether
-        an update should be performed, and to caculate number of training steps given dataloader size and
+        an update should be performed, and to calculate number of training steps given dataloader size and
         ``gradient_accumulation``.
         """
         self.num_mini_batches = 0

@@ -33,7 +33,7 @@ class TorchComponent(Component, ABC):
         protocols, which means subclass has the freedom to override or completely skip some steps.
 
         Args:
-            **kwargs: Addtional arguments to be stored in the ``config`` property.
+            **kwargs: Additional arguments to be stored in the ``config`` property.
         """
         super().__init__()
         self.model: Optional[torch.nn.Module] = None
