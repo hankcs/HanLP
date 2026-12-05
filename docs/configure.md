@@ -40,7 +40,7 @@ resources.
     - There are many cloud services providing out-of-the-box deep learning images. HanLP works fine on these platforms. 
         They could save your time and efforts.
 - Google Colab
-    - Colab allows you to write excutable notebooks with full GPU support. PyTorch and TensorFlow have been pre-installed and configured to the best state.
+    - Colab allows you to write executable notebooks with full GPU support. PyTorch and TensorFlow have been pre-installed and configured to the best state.
     - In fact, you can click [![Open In Colab](https://file.hankcs.com/img/colab-badge.svg)](https://colab.research.google.com/drive/1KPX6t1y36TOzRIeB4Kt3uJ1twuj6WuFv?usp=sharing) to play with the GPU-enabled HanLP tutorial right now.
 
 

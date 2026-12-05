@@ -44,7 +44,7 @@ class TransformerTaggingTokenizer(TransformerTagger):
         r""" The high priority dictionary which perform longest-prefix-matching on inputs to split them into two subsets:
 
         1. spans containing no keywords, which are then fed into tokenizer for further tokenization.
-        2. keywords, which will be outputed without furthur tokenization.
+        2. keywords, which will be outputted without furthur tokenization.
 
         .. Caution::
             Longest-prefix-matching **NEVER** guarantee the presence of any keywords. Abuse of
