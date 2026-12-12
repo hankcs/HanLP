@@ -17,7 +17,7 @@ import tempfile
 import urllib
 import zipfile
 from contextlib import contextmanager
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from subprocess import Popen, PIPE
 from typing import Tuple, Optional, Union, List
 from urllib.parse import urlparse
@@ -153,7 +153,11 @@ def download(url, save_path=None, save_dir=hanlp_home(), prefix=HANLP_URL, appen
         if verbose:
             eprint('Downloading {} to {}'.format(url, save_path))
         tmp_path = '{}.downloading'.format(save_path)
-        remove_file(tmp_path)
+        # A dangling symlink would otherwise be followed when the download starts.
+        if os.path.islink(tmp_path):
+            os.unlink(tmp_path)
+        else:
+            remove_file(tmp_path)
         try:
             downloader = Downloader(url, tmp_path, 4, headers={
                 'User-agent': f'HanLP/{__version__} ({platform.platform()})'})
@@ -323,6 +327,23 @@ def split_if_compressed(path: str, compressed_ext=('.zip', '.tgz', '.gz', 'bz2',
     return path, None
 
 
+def _check_resource_name(name):
+    """Only accept relative URL components, including on Windows."""
+    if (name.startswith('/') or '\\' in name or
+            any(part in ('.', '..') or PureWindowsPath(part).drive for part in name.split('/'))):
+        raise ValueError('Unsafe resource name: {!r}'.format(name))
+
+
+def _check_cache_path(save_dir, path):
+    """Check existing symlinks without changing the caller's cache layout."""
+    root = Path(save_dir).resolve()
+    # The temporary download is written in the parent even if the target is a symlink.
+    target = Path(path)
+    parent = target.parent.resolve()
+    if (parent != root and root not in parent.parents) or root not in target.resolve().parents:
+        raise ValueError('Resource path outside cache: {!r}'.format(path))
+
+
 def get_resource(path: str, save_dir=hanlp_home(), extract=True, prefix=HANLP_URL, append_location=True,
                  verbose=HANLP_VERBOSE):
     """Fetch real (local) path for a resource (model, corpus, whatever) to ``save_dir``.
@@ -353,20 +374,29 @@ def get_resource(path: str, save_dir=hanlp_home(), extract=True, prefix=HANLP_UR
         url = path
         if '#' in url:
             url, anchor = url.split('#', maxsplit=1)
-        realpath = path_from_url(path, save_dir, prefix, append_location)
+        save_dir = save_dir or hanlp_home()
+        realpath = path_from_url(url, save_dir, prefix, append_location)
         realpath, compressed = split_if_compressed(realpath)
+        if compressed:
+            _check_cache_path(save_dir, realpath)
         # check if resource is there
         if anchor:
+            _check_resource_name(anchor.lstrip('/'))
             if anchor.startswith('/'):
                 # indicates the folder name has to be polished
                 anchor = anchor.lstrip('/')
                 parts = anchor.split('/')
                 renamed_realpath = str(Path(realpath).parent.joinpath(parts[0]))
+                if not parts[0] or not compressed:
+                    raise ValueError('Invalid archive rename: {!r}'.format(anchor))
+                _check_cache_path(save_dir, renamed_realpath)
+                _check_cache_path(save_dir, renamed_realpath + compressed)
                 if os.path.isfile(realpath + compressed):
                     os.rename(realpath + compressed, renamed_realpath + compressed)
                 realpath = renamed_realpath
-                anchor = '/'.join(parts[1:])
+                anchor = '/'.join(parts[1:]).lstrip('/')
             child = path_join(realpath, anchor)
+            _check_cache_path(save_dir, child)
             if os.path.exists(child):
                 return child
         elif os.path.isdir(realpath) or (os.path.isfile(realpath) and (compressed and extract)):
@@ -396,6 +426,7 @@ def get_resource(path: str, save_dir=hanlp_home(), extract=True, prefix=HANLP_UR
                 return get_resource(_path, save_dir, extract, prefix, append_location, verbose)
         if anchor:
             path = path_join(path, anchor)
+            _check_cache_path(save_dir, path)
 
     return path
 
@@ -415,17 +446,21 @@ def path_from_url(url, save_dir=hanlp_home(), prefix=HANLP_URL, append_location=
     if not save_dir:
         save_dir = hanlp_home()
     domain, relative_path = parse_url_path(url)
+    base = save_dir
     if append_location:
         if not url.startswith(prefix):
-            save_dir = os.path.join(save_dir, 'thirdparty', domain)
+            _check_resource_name(domain)
+            base = os.path.join(save_dir, 'thirdparty', domain)
         else:
             # remove the relative path in prefix
             middle = prefix.split(domain)[-1].lstrip('/')
             if relative_path.startswith(middle):
                 relative_path = relative_path[len(middle):]
-        realpath = os.path.join(save_dir, relative_path)
     else:
-        realpath = os.path.join(save_dir, os.path.basename(relative_path))
+        relative_path = os.path.basename(relative_path)
+    _check_resource_name(relative_path)
+    realpath = os.path.join(base, relative_path)
+    _check_cache_path(save_dir, realpath)
     return realpath
 
 
