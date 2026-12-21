@@ -250,7 +250,7 @@ public class NShortPath
             curNode = element.from;
         }
 
-        return (Integer[]) stack.toArray();
+        return stack.toArray(new Integer[0]);
     }
 
 
@@ -286,3 +286,4 @@ public class NShortPath
         return getNPaths(Predefine.MAX_SEGMENT_NUM);
     }
 }
+
