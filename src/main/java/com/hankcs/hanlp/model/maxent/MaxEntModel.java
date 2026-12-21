@@ -201,10 +201,12 @@ public class MaxEntModel
     public static MaxEntModel create(String path)
     {
         MaxEntModel m = new MaxEntModel();
+        BufferedReader br = null;
+        DataOutputStream out = null;
         try
         {
-            BufferedReader br = new BufferedReader(new InputStreamReader(IOUtil.newInputStream(path), "UTF-8"));
-            DataOutputStream out = new DataOutputStream(IOUtil.newOutputStream(path + Predefine.BIN_EXT));
+            br = new BufferedReader(new InputStreamReader(IOUtil.newInputStream(path), "UTF-8"));
+            out = new DataOutputStream(IOUtil.newOutputStream(path + Predefine.BIN_EXT));
             br.readLine();  // type
             m.correctionConstant = Integer.parseInt(br.readLine());  // correctionConstant
             out.writeInt(m.correctionConstant);
@@ -282,12 +284,16 @@ public class MaxEntModel
             m.prior.setLabels(outcomeLabels);
             // eval
             m.evalParams = new EvalParameters(params, m.correctionParam, m.correctionConstant, outcomeLabels.length);
-            out.close();
         }
         catch (Exception e)
         {
             logger.severe("从" + path + "加载最大熵模型失败！" + TextUtility.exceptionToString(e));
             return null;
+        }
+        finally
+        {
+            try { if (br != null) br.close(); } catch (Exception ignore) { }
+            try { if (out != null) out.close(); } catch (Exception ignore) { }
         }
         return m;
     }
@@ -376,3 +382,4 @@ public class MaxEntModel
         return create(txtPath);
     }
 }
+
