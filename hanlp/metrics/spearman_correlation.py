@@ -21,11 +21,9 @@ def spearman_correlation(x: torch.Tensor, y: torch.Tensor):
         y: Shape (N, )
 
     """
-    x_rank = _get_ranks(x)
-    y_rank = _get_ranks(y)
-
-    x_centered = x_rank - x_rank.mean()
-    y_centered = y_rank - y_rank.mean()
+    mean_rank = (x.numel() - 1) / 2
+    x_centered = _get_ranks(x) - mean_rank
+    y_centered = _get_ranks(y) - mean_rank
     return x_centered.dot(y_centered) / (x_centered.norm() * y_centered.norm())
 
 

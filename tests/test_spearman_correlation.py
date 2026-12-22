@@ -18,6 +18,11 @@ class TestSpearmanCorrelation(unittest.TestCase):
         metric(torch.tensor([1.0, 2.0, 3.0]), torch.ones(3))
         self.assertTrue(math.isnan(metric.score))
 
+    def test_large_constant_inputs(self):
+        metric = SpearmanCorrelation()
+        metric(torch.ones(12345), torch.ones(12345))
+        self.assertTrue(math.isnan(metric.score))
+
     def test_distinct_ranks_after_reset(self):
         metric = SpearmanCorrelation()
         metric(torch.ones(3), torch.ones(3))
