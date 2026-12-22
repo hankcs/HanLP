@@ -28,16 +28,20 @@ def token_processing(tok):
         return tok
 
 
-def decode_into_node_and_backreferences(subtoken_ids, tokenizer):
+def decode_into_node_and_backreferences(subtoken_ids, tokenizer, backreference_offset=None):
     rex_arg = re.compile(f"^{tokenizer.INIT}(op|snt|conj|prep)")
     rex_spc = re.compile(r"<(s|/s|lit|/lit|stop|unk|pad|mask)>")
 
     # get strings
     subtokens = tokenizer.convert_ids_to_tokens(subtoken_ids)
     # fix backreferences
-    subtoken_backreferences = [max(t - len(tokenizer), -1) for t in subtoken_ids]
+    if backreference_offset is None:
+        backreference_offset = len(tokenizer)
+    subtoken_backreferences = [max(t - backreference_offset, -1) for t in subtoken_ids]
     # strip padding
-    no_pad = [(s, b) for s, b in zip(subtokens, subtoken_backreferences) if s != (tokenizer.INIT + '<pad>')]
+    # Transformers can return special tokens without the word-start prefix.
+    padding = ('<pad>', tokenizer.INIT + '<pad>')
+    no_pad = [(s, b) for s, b in zip(subtokens, subtoken_backreferences) if s not in padding]
     if no_pad:
         subtokens, subtoken_backreferences = zip(*no_pad)
     else:
@@ -75,7 +79,7 @@ def decode_into_node_and_backreferences(subtoken_ids, tokenizer):
             tokens[-1] = tokens[-1] + subtok[1:]
 
         # leading tokenizer.INIT
-        elif subtok.startswith(tokenizer.INIT):
+        elif subtok.startswith(tokenizer.INIT) or subtok == '</s>':
             tokens.append(subtok.lstrip(tokenizer.INIT))
             backreferences.append(-1)
             current_token_i += 1

@@ -185,8 +185,16 @@ class AMRBartTokenizer(BartTokenizer):
         batch = {k: v.to(device) for k, v in batch.items()}
         return batch, extra
 
+    @property
+    def _backreference_offset(self):
+        # Transformers may cache len(self) before init_amr_vocabulary extends the encoder.
+        return len(self.encoder)
+
+    def _decode_nodes(self, tokens):
+        return postprocessing.decode_into_node_and_backreferences(tokens, self, self._backreference_offset)
+
     def linearize(self, graph):
-        shift = len(self.encoder)
+        shift = self._backreference_offset
         tokens, token_ids, backreferences = self.tokenize_amr(graph)
         extra = {'linearized_graphs': tokens, 'graphs': graph}
         token_uni_ids = \
@@ -222,7 +230,7 @@ class AMRBartTokenizer(BartTokenizer):
 
     def decode_amr(self, tokens, restore_name_ops=False):
         try:
-            nodes, backreferences = postprocessing.decode_into_node_and_backreferences(tokens, self)
+            nodes, backreferences = self._decode_nodes(tokens)
         except Exception as e:
             print('Decoding failure:', file=sys.stderr)
             print(e, file=sys.stderr)
@@ -638,7 +646,7 @@ class PENMANBartTokenizer(AMRBartTokenizer):
                 nodes = self._tokenize_encoded_graph(self.decode(tokens))
                 backreferences = list(range(len(nodes)))
             else:
-                nodes, backreferences = postprocessing.decode_into_node_and_backreferences(tokens, self)
+                nodes, backreferences = self._decode_nodes(tokens)
             nodes_ = nodes
         except Exception as e:
             print('Decoding failure:', file=sys.stderr)
