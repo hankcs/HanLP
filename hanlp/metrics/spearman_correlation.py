@@ -7,10 +7,9 @@ from hanlp.metrics.metric import Metric
 
 
 def _get_ranks(x: torch.Tensor) -> torch.Tensor:
-    argsort = x.argsort()
-    ranks = torch.zeros_like(argsort, device=x.device)
-    ranks[argsort] = torch.arange(len(x), device=x.device)
-    return ranks
+    _, indices, counts = x.unique(sorted=True, return_inverse=True, return_counts=True)
+    midranks = counts.cumsum(0) - (counts + 1) / 2
+    return midranks[indices]
 
 
 def spearman_correlation(x: torch.Tensor, y: torch.Tensor):
@@ -25,10 +24,9 @@ def spearman_correlation(x: torch.Tensor, y: torch.Tensor):
     x_rank = _get_ranks(x)
     y_rank = _get_ranks(y)
 
-    n = x.size(0)
-    upper = 6 * torch.sum((x_rank - y_rank).pow(2))
-    down = n * (n ** 2 - 1.0)
-    return 1.0 - (upper / down)
+    x_centered = x_rank - x_rank.mean()
+    y_centered = y_rank - y_rank.mean()
+    return x_centered.dot(y_centered) / (x_centered.norm() * y_centered.norm())
 
 
 class SpearmanCorrelation(Metric):
