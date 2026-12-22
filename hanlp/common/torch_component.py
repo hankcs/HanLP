@@ -18,7 +18,8 @@ from hanlp.common.dataset import TransformableDataset
 from hanlp.common.transform import VocabDict
 from hanlp.utils.io_util import get_resource, basename_no_ext
 from hanlp.utils.log_util import init_logger, flash
-from hanlp.utils.torch_util import cuda_devices, set_seed
+from hanlp.utils.torch_serialization import load_tensor_checkpoint
+from hanlp.utils.torch_util import cuda_devices, set_seed, torch_version_ge
 from hanlp_common.configurable import Configurable
 from hanlp_common.constant import IDX, HANLP_VERBOSE
 from hanlp_common.reflection import classpath_of
@@ -96,12 +97,15 @@ class TorchComponent(Component, ABC):
         """
         save_dir = get_resource(save_dir)
         filename = os.path.join(save_dir, filename)
-        # flash(f'Loading model: {filename} [blink]...[/blink][/yellow]')
-        try:
-            self.model_.load_state_dict(torch.load(filename, map_location='cpu', weights_only=True), strict=False)
-        except TypeError:
-            self.model_.load_state_dict(torch.load(filename, map_location='cpu'), strict=False)
-        # flash('')
+        # PyTorch 2.16 stopped accepting legacy checkpoints with weights_only=True.
+        if torch_version_ge('2.16'):
+            state = load_tensor_checkpoint(filename, map_location='cpu')
+        else:
+            try:
+                state = torch.load(filename, map_location='cpu', weights_only=True)
+            except TypeError:  # PyTorch versions predating weights_only
+                state = torch.load(filename, map_location='cpu')
+        self.model_.load_state_dict(state, strict=False)
 
     def save_config(self, save_dir, filename='config.json'):
         """Save config into a directory.

@@ -4,12 +4,12 @@
 import os
 import pickle
 import random
-import re
 import time
 from typing import List, Union, Dict, Tuple
 
 import numpy as np
 import torch
+from packaging.version import Version
 from pynvml import nvmlDeviceGetHandleByIndex, nvmlDeviceGetMemoryInfo, nvmlInit, nvmlShutdown, nvmlDeviceGetCount
 from torch import nn
 from torch.nn.utils.rnn import pad_sequence
@@ -19,6 +19,10 @@ from hanlp.utils.log_util import logger, flash
 from hanlp.utils.embedding_cache import load_embedding_pickle
 from hanlp_common.constant import HANLP_VERBOSE
 from hanlp_common.io import save_pickle
+
+
+def torch_version_ge(version: str) -> bool:
+    return Version(torch.__version__) >= Version(version)
 
 
 def gpus_available() -> Dict[int, float]:
@@ -247,8 +251,7 @@ def load_word2vec_as_vocab_tensor(path, delimiter=' ', cache=True) -> Tuple[Dict
             # weights_only itself has known code-execution vulnerabilities in
             # PyTorch < 2.10 (CVE-2025-32434 and CVE-2026-24747). Older installs
             # remain supported by rebuilding from text instead of reading .pt.
-            torch_version = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:\+[^\s]+)?', torch.__version__)
-            if not torch_version or tuple(map(int, torch_version.groups())) < (2, 10, 0):
+            if not torch_version_ge('2.10'):
                 raise ValueError('Rebuilding tensor cache on older PyTorch')
             matrix = torch.load(matrix_path, map_location='cpu', weights_only=True)
             if (not isinstance(vocab, dict) or

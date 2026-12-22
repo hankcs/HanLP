@@ -4,11 +4,14 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import torch
 
+from hanlp.components.eos.ngram import NgramSentenceBoundaryDetector
 from hanlp.layers.embeddings.contextual_string_embedding import RNNLanguageModel
 from hanlp.utils.torch_serialization import load_tensor_checkpoint
+from hanlp.utils.torch_util import torch_version_ge
 
 
 class _Payload:
@@ -24,6 +27,51 @@ class TestSafeTorchSerialization(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+
+    def test_component_checkpoint_formats(self):
+        expected = torch.nn.Linear(3, 2).state_dict()
+        for use_zip in (False, True):
+            with self.subTest(use_zip=use_zip):
+                torch.save(expected, str(self.root / 'model.pt'), _use_new_zipfile_serialization=use_zip)
+                component = NgramSentenceBoundaryDetector()
+                component.model = torch.nn.Linear(3, 2)
+                component.load_weights(str(self.root))
+                for key, value in expected.items():
+                    self.assertTrue(torch.equal(value, component.model.state_dict()[key]), key)
+
+    def test_torch_version_ge(self):
+        for version, cache, restricted in (
+            ('2.10.0rc1', False, False),
+            ('2.10.0+cu128', True, False),
+            ('2.16.0.dev20261201', True, False),
+            ('2.16.0', True, True),
+        ):
+            with self.subTest(version=version), patch.object(torch, '__version__', version):
+                self.assertEqual(torch_version_ge('2.10'), cache)
+                self.assertEqual(torch_version_ge('2.16'), restricted)
+
+    def test_component_loader_by_torch_version(self):
+        component = NgramSentenceBoundaryDetector()
+        component.model = torch.nn.Linear(3, 2)
+        state = component.model.state_dict()
+        path = str(self.root / 'model.pt')
+        with patch.object(torch, '__version__', '2.15.1+cpu'), patch.object(torch, 'load', return_value=state) as load:
+            component.load_weights(str(self.root))
+            load.assert_called_once_with(path, map_location='cpu', weights_only=True)
+        with patch.object(torch, '__version__', '2.16.0+cpu'), patch(
+                'hanlp.common.torch_component.load_tensor_checkpoint', return_value=state) as load:
+            component.load_weights(str(self.root))
+            load.assert_called_once_with(path, map_location='cpu')
+
+    @patch.object(torch, '__version__', '2.16.0')
+    def test_component_rejects_unsafe_legacy_weights(self):
+        marker = self.root / 'executed'
+        torch.save({'nested': _Payload(marker)}, str(self.root / 'model.pt'), _use_new_zipfile_serialization=False)
+        component = NgramSentenceBoundaryDetector()
+        component.model = torch.nn.Linear(3, 2)
+        with self.assertRaises(pickle.UnpicklingError):
+            component.load_weights(str(self.root))
+        self.assertFalse(marker.exists())
 
     def test_existing_rnn_checkpoint_formats(self):
         model = RNNLanguageModel(4, True, 3, 2)
@@ -56,8 +104,11 @@ class TestSafeTorchSerialization(unittest.TestCase):
 
     def test_checkpoint_does_not_dispatch_torchscript(self):
         path = str(self.root / 'script.pt')
-        torch.jit.trace(torch.nn.Identity(), torch.zeros(1)).save(path)
-        with patch.object(torch.jit, 'load') as jit_load:
+        # PyTorch identifies TorchScript archives by the constants.pkl record.
+        with ZipFile(path, 'w') as archive:
+            archive.writestr('archive/version', '3\n')
+            archive.writestr('archive/constants.pkl', pickle.dumps(()))
+        with patch.object(torch.jit, 'load', create=True) as jit_load:
             with self.assertRaises(pickle.UnpicklingError):
                 load_tensor_checkpoint(path)
             jit_load.assert_not_called()
