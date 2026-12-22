@@ -284,6 +284,8 @@ public class MaxEntModel
             m.prior.setLabels(outcomeLabels);
             // eval
             m.evalParams = new EvalParameters(params, m.correctionParam, m.correctionConstant, outcomeLabels.length);
+            out.close();
+            out = null;
         }
         catch (Exception e)
         {
@@ -382,4 +384,3 @@ public class MaxEntModel
         return create(txtPath);
     }
 }
-

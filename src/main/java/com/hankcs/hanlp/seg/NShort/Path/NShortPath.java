@@ -16,6 +16,7 @@ import com.hankcs.hanlp.seg.common.Graph;
 import com.hankcs.hanlp.utility.Predefine;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Stack;
 
@@ -250,6 +251,7 @@ public class NShortPath
             curNode = element.from;
         }
 
+        Collections.reverse(stack);
         return stack.toArray(new Integer[0]);
     }
 
@@ -286,4 +288,3 @@ public class NShortPath
         return getNPaths(Predefine.MAX_SEGMENT_NUM);
     }
 }
-
