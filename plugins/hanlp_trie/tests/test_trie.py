@@ -36,6 +36,12 @@ class TestTrie(unittest.TestCase):
         items = list(trie.items())
         self.assertEqual([('商品', 'goods'), ('和', 'and'), ('和服', 'kimono'), ('服务', 'service'), ('务', 'business')], items)
 
+    def test_items_with_falsy_values(self):
+        entries = {'中': 0, '中文': 'lang', '文': False, '词': ''}
+        trie = Trie(entries)
+        self.assertEqual(entries, dict(trie.items()))
+        self.assertEqual(len(trie), len(list(trie.items())))
+
     def test_len(self):
         trie = self.build_small_trie()
         self.assertEqual(len(trie), 5)
