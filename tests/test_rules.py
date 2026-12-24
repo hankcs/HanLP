@@ -12,6 +12,10 @@ class TestRules(unittest.TestCase):
         self.assertListEqual(list(split_sentence('他说：“加油。”谢谢')), ['他说：“加油。”', '谢谢'])
         self.assertListEqual(list(split_sentence('Go to hankcs.com. Yes.')), ['Go to hankcs.com.', 'Yes.'])
 
+    def test_single_character_after_eos(self):
+        self.assertListEqual(list(split_sentence('Hello world. A')), ['Hello world.', 'A'])
+        self.assertListEqual(list(split_sentence('I am fine. 好')), ['I am fine.', '好'])
+
 
 if __name__ == '__main__':
     unittest.main()
