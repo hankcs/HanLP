@@ -1,7 +1,7 @@
 import re
 
 _SEPARATOR = r'@'
-_RE_SENTENCE = re.compile(r'(\S.+?[.!?])(?=\s+|$)|(\S.+?)(?=[\n]|$)', re.UNICODE)
+_RE_SENTENCE = re.compile(r'(\S.+?[.!?])(?=\s+|$)|(\S.*?)(?=[\n]|$)', re.UNICODE)
 _AB_SENIOR = re.compile(r'([A-Z][a-z]{1,2}\.)\s(\w)', re.UNICODE)
 _AB_ACRONYM = re.compile(r'(\.[a-zA-Z]\.)\s(\w)', re.UNICODE)
 _UNDO_AB_SENIOR = re.compile(r'([A-Z][a-z]{1,2}\.)' + _SEPARATOR + r'(\w)', re.UNICODE)
