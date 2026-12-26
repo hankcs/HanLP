@@ -68,6 +68,7 @@ setup(
     include_package_data=True,
     install_requires=[
         'termcolor',
+        'packaging',
         'nvidia-ml-py',
         'toposort==1.5',
         'transformers>=4.1.1',
