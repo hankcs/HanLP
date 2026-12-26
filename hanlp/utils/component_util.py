@@ -134,7 +134,7 @@ def load_from_meta_file(save_dir: str, meta_filename='meta.json', transform_only
                                             '\n\n\tpip install --upgrade hanlp' + (
                                                 f'[{",".join(extras)}]' if extras else '')) from None
         eprint(f'Failed to load {identifier}')
-        from pkg_resources import parse_version
+        from packaging.version import parse as parse_version  # pkg_resources is gone in setuptools>=82
         model_version = meta.get("hanlp_version", '2.0.0-alpha.0')
         if model_version == '2.0.0':  # Quick fix: the first version used a wrong string
             model_version = '2.0.0-alpha.0'
