@@ -85,6 +85,8 @@ def split_long_sent(sent, delimiters, max_seq_length):
     if not parts:
         yield sent
         return
+    if offset < len(sent):
+        parts.append(sent[offset:])
     short = []
     for idx, part in enumerate(parts):
         short += part
