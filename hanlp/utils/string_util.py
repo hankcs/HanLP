@@ -42,10 +42,8 @@ def split_long_sentence_into(tokens: List[str], max_seq_length, sent_delimiter=N
             start = offset + 1
     offset = punct_offset[-1]
     if start < offset:
-        offset -= 1
-        length_at_next_punct = _len(start, offset, token_to_char_offset, char_level)
-        if length_at_next_punct >= max_seq_length and hard_constraint:
-            yield from _gen_short_sent(tokens, start, offset, max_seq_length, token_to_char_offset, char_level)
+        if hard_constraint and _len(start, offset, token_to_char_offset, char_level) > max_seq_length:
+            yield from _gen_short_sent(tokens, start, offset - 1, max_seq_length, token_to_char_offset, char_level)
         else:
             yield tokens[start:]
 
