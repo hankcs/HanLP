@@ -135,8 +135,9 @@ class CoNLLUWord(SerializableDict):
         if isinstance(deps, str):
             self.deps = []
             for pair in deps.split('|'):
-                h, r = pair.split(':')
-                h = int(h)
+                h, r = pair.split(':', 1)  # relations can have subtypes, e.g., 2:conj:and
+                if '.' not in h:  # the head can be an empty node, e.g., 4.1:nsubj
+                    h = int(h)
                 self.deps.append((h, r))
         else:
             self.deps = deps
@@ -211,7 +212,7 @@ class CoNLLSentence(list):
                 continue
             cells = line.split('\t')
             cells = [None if c == '_' else c for c in cells]
-            if '-' in cells[0]:
+            if '-' in cells[0] or '.' in cells[0]:  # skip multiword tokens (1-2) and empty nodes (4.1)
                 continue
             cells[0] = int(cells[0])
             cells[6] = int(cells[6])
@@ -247,7 +248,7 @@ class CoNLLSentence(list):
         """
         if conllu is None:
             conllu = path.endswith('.conllu')
-        with open(path) as src:
+        with open(path, encoding='utf-8') as src:
             return [CoNLLSentence.from_str(x, conllu) for x in src.read().split('\n\n') if x.strip()]
 
     @staticmethod
