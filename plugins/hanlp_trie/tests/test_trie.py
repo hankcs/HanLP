@@ -42,6 +42,20 @@ class TestTrie(unittest.TestCase):
         self.assertEqual(entries, dict(trie.items()))
         self.assertEqual(len(trie), len(list(trie.items())))
 
+    def test_delete_prefix_without_value(self):
+        trie = Trie({'服务行业': 'service industry'})
+        del trie['服务']
+        self.assertEqual(len(trie), 1)
+        self.assertEqual(trie.parse_longest('服务行业'), [(0, 4, 'service industry')])
+
+    def test_delete_twice(self):
+        trie = Trie({'中': 0})
+        del trie['中']
+        del trie['中']
+        self.assertEqual(len(trie), 0)
+        trie['中'] = 1
+        self.assertEqual(len(trie), 1)
+
     def test_len(self):
         trie = self.build_small_trie()
         self.assertEqual(len(trie), 5)
