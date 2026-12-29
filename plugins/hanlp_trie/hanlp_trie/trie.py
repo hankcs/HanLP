@@ -87,7 +87,7 @@ class Trie(Node):
 
     def __delitem__(self, key):
         state = self.transit(key)
-        if state is not None:
+        if state is not None and state._value is not None:
             state._value = None
             self._size -= 1
 
