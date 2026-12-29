@@ -246,6 +246,8 @@ class Document(dict):
                 _type = []
                 offset = 0
                 for ent, label, b, e in ner_per_sample:
+                    if b < offset:  # inside of or overlapping with the previous span, no room to draw it
+                        continue
                     render_labeled_span(b, e, _ner, _type, label, offset)
                     offset = e
                 if offset != length:
