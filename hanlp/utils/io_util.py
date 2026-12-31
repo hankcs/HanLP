@@ -466,9 +466,10 @@ def path_from_url(url, save_dir=hanlp_home(), prefix=HANLP_URL, append_location=
 
 def human_bytes(file_size: int) -> str:
     file_size /= 1024  # KB
-    if file_size > 1024:
+    if file_size >= 1024:
         file_size /= 1024  # MB
-        if file_size > 1024:
+        # compare what will be printed, so 1023.96 MB shows as 1.0 GB rather than 1024.0 MB
+        if float('%.1f' % file_size) >= 1024:
             file_size /= 1024  # GB
             return '%.1f GB' % file_size
         return '%.1f MB' % file_size
