@@ -103,7 +103,7 @@ class Seq2seq_AMR_Parser(TorchComponent):
         elif 'bart-' in transformer:
             cls = PENMANBartTokenizer
         else:
-            raise NotImplemented(f'Unsupported transformer {transformer}')
+            raise NotImplementedError(f'Unsupported transformer {transformer}')
         transformer = get_tokenizer_mirror(transformer)
         self._tokenizer = cls.from_pretrained(
             transformer,
@@ -318,7 +318,7 @@ class Seq2seq_AMR_Parser(TorchComponent):
         elif 'bart-' in transformer:
             cls = BartForConditionalGeneration
         else:
-            raise NotImplemented(f'Unsupported transformer {transformer}')
+            raise NotImplementedError(f'Unsupported transformer {transformer}')
         return cls
 
     @staticmethod
