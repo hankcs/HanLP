@@ -62,7 +62,7 @@ class SpearmanCorrelation(Metric):
             A tensor of the same shape as `predictions`.
         """
         if mask is not None:
-            raise NotImplemented('mask not supported in SpearmanCorrelation for now.')
+            raise NotImplementedError('mask not supported in SpearmanCorrelation for now.')
         # Flatten predictions, gold_labels, and mask. We calculate the Spearman correlation between
         # the vectors, since each element in the predictions and gold_labels tensor is assumed
         # to be a separate observation.

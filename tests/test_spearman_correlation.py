@@ -7,6 +7,11 @@ from hanlp.metrics.spearman_correlation import SpearmanCorrelation
 
 
 class TestSpearmanCorrelation(unittest.TestCase):
+    def test_unsupported_mask(self):
+        metric = SpearmanCorrelation()
+        with self.assertRaisesRegex(NotImplementedError, 'mask not supported in SpearmanCorrelation'):
+            metric(torch.ones(2), torch.ones(2), mask=torch.tensor([True, False]))
+
     def test_ties_across_batches(self):
         metric = SpearmanCorrelation()
         metric(torch.tensor([1.0, 2.0]), torch.tensor([1.0, 1.0]))
