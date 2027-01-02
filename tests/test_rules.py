@@ -16,6 +16,12 @@ class TestRules(unittest.TestCase):
         self.assertListEqual(list(split_sentence('Hello world. A')), ['Hello world.', 'A'])
         self.assertListEqual(list(split_sentence('I am fine. 好')), ['I am fine.', '好'])
 
+    def test_marks_in_a_row(self):
+        self.assertListEqual(list(split_sentence('太好了！！！我们走吧。')), ['太好了！！！', '我们走吧。'])
+        self.assertListEqual(list(split_sentence('你说什么……？我没听清。')), ['你说什么……？', '我没听清。'])
+        self.assertListEqual(list(split_sentence('他说：“真的？！”我不信。')), ['他说：“真的？！”', '我不信。'])
+        self.assertListEqual(list(split_sentence("What?! I don't know.")), ['What?!', "I don't know."])
+
 
 if __name__ == '__main__':
     unittest.main()
